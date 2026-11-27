@@ -174,6 +174,8 @@ class ActionModule(Action):
         })
         if err:
             return err, proxy_dir_changed
+        if not proxy_file_changed:
+            return None, proxy_dir_changed
         err, service_changed = self.step(ctx, {
             'step': 'Ensuring docker.service is loaded and started',
             'name':'ansible.builtin.systemd',
