@@ -83,7 +83,7 @@ def test_repository_unknown_family_degrades_gracefully():
 
 def test_proxies_content_and_restart():
     calls = []
-    plugin = make_plugin(docker_mod, step=recording_step(calls))
+    plugin = make_plugin(docker_mod, step=recording_step(calls, {"Provisioning http-proxy.conf": True}))
     err, changed = plugin.configure_proxies(FakeCtx(), {"http": "http://p:8080", "noproxy": "a,b"})
     assert err is None
     copy_conf = next(c for c in calls if c["name"] == "ansible.builtin.copy")
@@ -93,6 +93,14 @@ def test_proxies_content_and_restart():
     restart = next(c for c in calls if c["name"] == "ansible.builtin.systemd")
     assert restart["args"]["state"] == "restarted"
     assert restart["args"]["daemon_reload"] is True
+
+
+def test_proxies_not_restarted_when_file_unchanged():
+    calls = []
+    plugin = make_plugin(docker_mod, step=recording_step(calls))
+    err, changed = plugin.configure_proxies(FakeCtx(), {"http": "http://p:8080"})
+    assert (err, changed) == (None, False)
+    assert [c["name"] for c in calls] == ["ansible.builtin.file", "ansible.builtin.copy"]
 
 
 def test_proxies_skipped_when_empty():
