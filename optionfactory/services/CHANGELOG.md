@@ -1,5 +1,9 @@
 # Changelog
 
+## [5.3.1]
+- [FIX] Docker services start after `docker.service` and stop before it: the unit had `Requires=` without `After=`, so the container could start before the daemon and be stopped after it.
+- [FIX] `optionfactory.services.docker`: docker is restarted only when `http-proxy.conf` changes, not on every run with a proxy configured.
+
 ## [5.3.0]
 - [FIX] `optionfactory.services.wireguard_mesh`: containers on the docker mesh network reach the internet and hosts outside the mesh without a NAT rule. The masquerade added in 5.1.0 is removed: such containers attach to a second network that provides the default gateway. That network must have a higher gateway priority than the mesh network, e.g. by lowering the mesh one (`--network name=<network> --network name=wg-mesh-docker,gw-priority=-1,ip=<mesh ip>`): with the mesh network as default gateway, traffic leaving the mesh is not masqueraded and gets no reply. The containers reach the other nodes through the new `routes` option of the `container` block of `optionfactory.services.bundle` and `optionfactory.services.service` (docker engine), a list of `to`/`via` static routes added to the container network namespace right after it starts: one per remote `docker_mesh_subnet`, `via` the local mesh gateway. Traffic between mesh containers keeps the container source address.
 
