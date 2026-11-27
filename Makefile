@@ -4,7 +4,7 @@ GALAXY_API_KEY ?= ""
 
 deps:
 	python3 -m venv .venv
-	$(VENV_BIN)/pip install ansible-core molecule ansible-lint pytest
+	$(VENV_BIN)/pip install ansible-core molecule ansible-lint pytest requests
 
 examples:
 	for x in */*/examples.yml;\
