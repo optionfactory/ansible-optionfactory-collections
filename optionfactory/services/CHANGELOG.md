@@ -1,5 +1,8 @@
 # Changelog
 
+## [5.4.0]
+- [NEW] Added the `optionfactory.services.deploy` callback plugin: refuses to deploy uncommitted changes and, after a successful run, pushes an annotated git tag `deploy/<target>/<timestamp>`. Enabled with `callbacks_enabled = optionfactory.services.deploy` in `ansible.cfg`, for the playbooks where a play defines `deploy_target` in its `vars`.
+
 ## [5.3.1]
 - [FIX] Docker services start after `docker.service` and stop before it: the unit had `Requires=` without `After=`, so the container could start before the daemon and be stopped after it.
 - [FIX] `optionfactory.services.docker`: docker is restarted only when `http-proxy.conf` changes, not on every run with a proxy configured.

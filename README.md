@@ -105,6 +105,45 @@ This action is a powerful tool for defining an entire service in a single operat
 - `dirs`, `files`, `templates`: Lists of resources to be created/distributed.
 - `owner`, `group`: Default owners (default: `docker-machines`).
 
+#### `optionfactory.services.deploy`
+A callback plugin that refuses to deploy uncommitted changes and records every successful deploy as a git tag. It is enabled in the `ansible.cfg` of the project:
+
+```ini
+[defaults]
+callbacks_enabled = optionfactory.services.deploy
+```
+
+and applies to the playbooks where a play defines `deploy_target` in its `vars`. The other playbooks are ignored:
+
+```yml
+- name: Deploy the application
+  hosts: all
+  vars:
+    deploy_target: "{{ env }}"
+```
+
+`ansible-playbook` reads `ansible.cfg` from the current directory (or from `ANSIBLE_CONFIG`): when it is not read, or the callback is not enabled, the deploy runs without the check and without the tag.
+
+`deploy_target` is `<environment>` or `<scope>/<environment>`, for a repository that deploys to several customers (`acme/production`). Each part is made of letters, digits, `-` and `_`. The environment should be the `name` of the environment in the `elaine.yaml` of the project. The value is resolved for each host, so it can use inventory variables, but not facts. An invalid value stops the run before the first task of the play.
+
+**Before the first play** the run stops when the playbook is not in a git work tree, when files are modified, staged or untracked (and not ignored), or when git has no identity or no `origin` remote. Artifacts ignored by git are not checked: build them from the same commit.
+
+**After a run where no host failed or was unreachable** it creates the annotated tag `deploy/<target>/<timestamp>` (e.g. `deploy/acme/production/20261229T101502Z`, UTC), one for each target, on the commit checked out when the run started. The tag is pushed to `origin`, which publishes the commit too. When the push fails, the run ends with an error and the command to retry, and the local tag is kept. The message of the tag has one `Key: value` line for each of:
+
+| Key | Value |
+| --- | --- |
+| `Playbook` | path of the playbook in the repository |
+| `Hosts` | the hosts of the target where tasks ran, separated by `, ` |
+| `Limit` | the value of `--limit`, or `none` |
+| `Tags` | the value of `--tags`, or `all` |
+| `Skip-tags` | the value of `--skip-tags`, or `none` |
+| `Start-at-task` | the value of `--start-at-task`, or `none` |
+| `Collection` | name and version of this collection |
+
+The hosts of an environment can be deployed separately, from different commits: the commit a host runs is the one of the latest tag that has the host in `Hosts`, not of the latest tag of the environment. With `Tags`, `Skip-tags` or `Start-at-task` set, only a part of the host was deployed.
+
+With `--check` the callback does nothing.
+
 #### `optionfactory.services.docker`
 Automates Docker installation and configuration, including system proxies and Docker networks.
 *Notes: with `package: docker-ce` (default), the official Docker repository is configured automatically (Debian and RedHat families); fact gathering is required.*
